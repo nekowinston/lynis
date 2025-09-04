@@ -1779,7 +1779,7 @@
 
         # facter
         if [ -z "${SHORT}" ]; then
-            if [ -x /usr/bin/facter ] || [ -x /usr/local/bin/facter ]; then
+            if [ -x "$(command -v facter)" ]; then
                 case "$(facter is_virtual)" in
                 "true")
                     SHORT=$(facter virtual)
@@ -1798,9 +1798,9 @@
 
         # systemd
         if [ -z "${SHORT}" ]; then
-            if [ -x /usr/bin/systemd-detect-virt ]; then
+            if [ -x "$(command -v systemd-detect-virt)" ]; then
                 LogText "Test: trying to guess virtualization technology with systemd-detect-virt"
-                FIND=$(/usr/bin/systemd-detect-virt)
+                FIND=$(systemd-detect-virt)
                 if [ -n "${FIND}" ]; then
                     LogText "Result: found ${FIND}"
                     SHORT="${FIND}"
@@ -1815,7 +1815,7 @@
         # lscpu
         # Values: VMware
         if [ -z "${SHORT}" ]; then
-            if [ -x /usr/bin/lscpu ]; then
+            if [ -x "$(command -v lscpu)" ]; then
                 LogText "Test: trying to guess virtualization with lscpu"
                 FIND=$(lscpu | grep -i "^Hypervisor Vendor" | awk -F: '{ print $2 }' | sed 's/ //g')
                 if [ -n "${FIND}" ]; then
@@ -1904,7 +1904,7 @@
         # lshw
         if [ -z "${SHORT}" ]; then
             if [ ${PRIVILEGED} -eq 1 ]; then
-                if [ -x /usr/bin/lshw ]; then
+                if [ -x "$(command -v lshw)" ]; then
                     LogText "Test: trying to guess virtualization with lshw"
                     FIND=$(lshw -quiet -class system 2> /dev/null | awk '{ if ($1=="product:") { print $2 }}')
                     if HasData "${FIND}"; then
