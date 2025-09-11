@@ -432,6 +432,11 @@
                 if [ "${UID_MIN}" = "" ]; then UID_MIN="1000"; fi
                 LogText "Linux real users output (ID = 0, or ${UID_MIN}+, but not 65534):"
                 FIND=$(${AWKBINARY} -v UID_MIN="${UID_MIN}" -F: '($3 >= UID_MIN && $3 != 65534) || ($3 == 0) { print $1","$3 }' /etc/passwd)
+
+                # ignore nixbld accounts
+                if [ "$LINUX_VERSION" = "NixOS" ]; then
+                    FIND=$(${AWKBINARY} -v UID_MIN="${UID_MIN}" -F: '(($3 >= 1000 && $3 != 65534) || ($3 == 0)) && ($1 !~ "nixbld") { print $1","$3 }' /etc/passwd)
+                fi
             ;;
 
             "macOS")
@@ -865,6 +870,11 @@
                     FIND_P=$(passwd --all --status 2> /dev/null | ${AWKBINARY} '{ if ($2=="P" && $5=="99999") print $1 }')
                     FIND2=$(passwd --all --status 2> /dev/null | ${AWKBINARY} '{ if ($2=="NP") print $1 }')
                     FIND3=$(passwd --all --status 2> /dev/null | ${AWKBINARY} '{ if ($2=="L") print $1 }' | sort | uniq)
+                    
+                    # ignore nixbld accounts
+                    if [ "$LINUX_VERSION" = "NixOS" ]; then
+                        FIND3=$(passwd --all --status 2> /dev/null | ${AWKBINARY} '{ if ($2=="L" && $1 !~ "^nixbld") print $1 }' | sort | uniq)
+                    fi
                     ;;
             esac
         elif [ "${OS_REDHAT_OR_CLONE}" -eq 1 ]; then
