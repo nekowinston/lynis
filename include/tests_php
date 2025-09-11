@@ -259,6 +259,19 @@
             fi
         done
 
+        if [ "$LINUX_VERSION" = "NixOS" ]; then
+            PHPSERVICES=$("$SYSTEMCTLBINARY" list-units --quiet --plain | "$CUTBINARY" -f1 --delimiter=" " | "$GREPBINARY" -E "php.+\.service$");
+
+            for service in $PHPSERVICES; do
+                FILE=$("$SYSTEMCTLBINARY" show --property=ExecStart "$service" | "$GREPBINARY" -oE "[^ ]+.php.ini")
+
+                if [ -f "$FILE" ]; then
+                    LogText "Result: file $FILE exists, adding to php.ini array"
+                    PHPINI_ALLFILES="$PHPINI_ALLFILES $FILE"
+                fi
+            done
+        fi
+
         if [ -n "${PHPINIFILE}" ]; then
             Display --indent 2 --text "- Checking PHP" --result "${STATUS_FOUND}" --color GREEN
             LogText "Result: using single file ${PHPINIFILE} for main php.ini tests"
