@@ -359,41 +359,69 @@
     fi
     Register --test-no AUTH-9230 --preqs-met ${PREQS_MET} --root-only NO --weight L --network NO --category security --description "Check password hashing rounds"
     if [ ${SKIPTEST} -eq 0 ]; then
-        SHA_CRYPT_MIN_ROUNDS_FIND=$(${GREPBINARY} "^SHA_CRYPT_MIN_ROUNDS" ${ROOTDIR}etc/login.defs | ${AWKBINARY} '{ if ($1=="SHA_CRYPT_MIN_ROUNDS") { print $2 } }')
-        SHA_CRYPT_MAX_ROUNDS_FIND=$(${GREPBINARY} "^SHA_CRYPT_MAX_ROUNDS" ${ROOTDIR}etc/login.defs | ${AWKBINARY} '{ if ($1=="SHA_CRYPT_MAX_ROUNDS") { print $2 } }')
-        SHA_CRYPT_ROUNDS=0
+        # fix for https://github.com/CISOfy/lynis/issues/1358
+        ENCRYPT_METHOD=$(${AWKBINARY} '{ if ($1=="ENCRYPT_METHOD") { print $2 } }' "${ROOTDIR}etc/login.defs")
 
-        if [ -n "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -n "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
-            if [ ${SHA_CRYPT_MIN_ROUNDS_FIND} -lt ${SHA_CRYPT_MAX_ROUNDS_FIND} ]; then
+        if [ "$ENCRYPT_METHOD" = "YESCRYPT" ]; then
+            LogText "Test: Checking YESCRYPT_COST_FACTOR option in ${ROOTDIR}etc/login.defs"
+
+            YESCRYPT_COST_FACTOR=$(${AWKBINARY} '{ if ($1=="YESCRYPT_COST_FACTOR") { print $2 } }' "${ROOTDIR}etc/login.defs")
+
+            if [ -z "$YESCRYPT_COST_FACTOR" ]; then
+                LogText "Result: number of password hashing rounds is not configured"
+                Display --indent 2 --text "- Checking password hashing rounds" --result "${STATUS_DISABLED}" --color YELLOW
+                ReportSuggestion "${TEST_NO}" "Configure password hashing rounds via YESCRYPT_COST_FACTOR in /etc/login.defs"
+                AddHP 0 2
+            fi
+
+            if [ -n "$YESCRYPT_COST_FACTOR" ] && [ "$YESCRYPT_COST_FACTOR" -gt 0 ]; then
+                if [ "$YESCRYPT_COST_FACTOR" -lt 5 ]; then
+                    LogText "Result: low number of password hashing rounds found: $YESCRYPT_COST_FACTOR"
+                    Display --indent 2 --text "- Password hashing rounds (minimum)"  --result "${STATUS_SUGGESTION}" --color YELLOW
+                    AddHP 1 2
+                else
+                    LogText "Result: number of password hashing rounds is $YESCRYPT_COST_FACTOR"
+                    Display --indent 2 --text "- Password hashing rounds (minimum)" --result CONFIGURED --color GREEN
+                    AddHP 2 2
+                fi
+            fi
+        else
+            SHA_CRYPT_MIN_ROUNDS_FIND=$(${GREPBINARY} "^SHA_CRYPT_MIN_ROUNDS" ${ROOTDIR}etc/login.defs | ${AWKBINARY} '{ if ($1=="SHA_CRYPT_MIN_ROUNDS") { print $2 } }')
+            SHA_CRYPT_MAX_ROUNDS_FIND=$(${GREPBINARY} "^SHA_CRYPT_MAX_ROUNDS" ${ROOTDIR}etc/login.defs | ${AWKBINARY} '{ if ($1=="SHA_CRYPT_MAX_ROUNDS") { print $2 } }')
+            SHA_CRYPT_ROUNDS=0
+
+            if [ -n "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -n "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
+                if [ ${SHA_CRYPT_MIN_ROUNDS_FIND} -lt ${SHA_CRYPT_MAX_ROUNDS_FIND} ]; then
+                    SHA_CRYPT_ROUNDS=${SHA_CRYPT_MIN_ROUNDS_FIND}
+                else
+                    SHA_CRYPT_ROUNDS=${SHA_CRYPT_MAX_ROUNDS_FIND}
+                fi
+            elif [ -z "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -n "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
+                SHA_CRYPT_ROUNDS=${SHA_CRYPT_MAX_ROUNDS_FIND}
+            elif [ -n "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -z "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
                 SHA_CRYPT_ROUNDS=${SHA_CRYPT_MIN_ROUNDS_FIND}
             else
-                SHA_CRYPT_ROUNDS=${SHA_CRYPT_MAX_ROUNDS_FIND}
+                SHA_CRYPT_ROUNDS=0
             fi
-        elif [ -z "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -n "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
-            SHA_CRYPT_ROUNDS=${SHA_CRYPT_MAX_ROUNDS_FIND}
-        elif [ -n "${SHA_CRYPT_MIN_ROUNDS_FIND}" -a -z "${SHA_CRYPT_MAX_ROUNDS_FIND}" ]; then
-            SHA_CRYPT_ROUNDS=${SHA_CRYPT_MIN_ROUNDS_FIND}
-        else
-            SHA_CRYPT_ROUNDS=0
-        fi
 
-        LogText "Test: Checking SHA_CRYPT_{MIN,MAX}_ROUNDS option in ${ROOTDIR}etc/login.defs"
-        if [ ${SHA_CRYPT_ROUNDS} -eq 0 ]; then
-            LogText "Result: number of password hashing rounds is not configured"
-            Display --indent 2 --text "- Checking password hashing rounds" --result "${STATUS_DISABLED}" --color YELLOW
-            ReportSuggestion "${TEST_NO}" "Configure password hashing rounds in /etc/login.defs"
-            AddHP 0 2
-        fi
+            LogText "Test: Checking SHA_CRYPT_{MIN,MAX}_ROUNDS option in ${ROOTDIR}etc/login.defs"
+            if [ ${SHA_CRYPT_ROUNDS} -eq 0 ]; then
+                LogText "Result: number of password hashing rounds is not configured"
+                Display --indent 2 --text "- Checking password hashing rounds" --result "${STATUS_DISABLED}" --color YELLOW
+                ReportSuggestion "${TEST_NO}" "Configure password hashing rounds in /etc/login.defs"
+                AddHP 0 2
+            fi
 
-        if [ -n "${SHA_CRYPT_ROUNDS}" ] && [ ${SHA_CRYPT_ROUNDS} -gt 0 ]; then
-            if [ ${SHA_CRYPT_ROUNDS} -lt 5000 ]; then
-                LogText "Result: low number of password hashing rounds found: ${SHA_CRYPT_ROUNDS}"
-                Display --indent 2 --text "- Password hashing rounds (minimum)"  --result "${STATUS_SUGGESTION}" --color YELLOW
-                AddHP 1 2
-            else
-                LogText "Result: number of password hashing rounds is ${SHA_CRYPT_ROUNDS}"
-                Display --indent 2 --text "- Password hashing rounds (minimum)" --result CONFIGURED --color GREEN
-                AddHP 2 2
+            if [ -n "${SHA_CRYPT_ROUNDS}" ] && [ ${SHA_CRYPT_ROUNDS} -gt 0 ]; then
+                if [ ${SHA_CRYPT_ROUNDS} -lt 5000 ]; then
+                    LogText "Result: low number of password hashing rounds found: ${SHA_CRYPT_ROUNDS}"
+                    Display --indent 2 --text "- Password hashing rounds (minimum)"  --result "${STATUS_SUGGESTION}" --color YELLOW
+                    AddHP 1 2
+                else
+                    LogText "Result: number of password hashing rounds is ${SHA_CRYPT_ROUNDS}"
+                    Display --indent 2 --text "- Password hashing rounds (minimum)" --result CONFIGURED --color GREEN
+                    AddHP 2 2
+                fi
             fi
         fi
     fi
