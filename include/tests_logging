@@ -260,6 +260,18 @@
             LogText "Result: ${ROOTDIR}etc/logrotate.conf found"
         fi
 
+        if [ "$LINUX_VERSION" = "NixOS" ]; then
+            LOGROTATE_CONF_PATH=$("$SYSTEMCTLBINARY" show --property=ExecStart logrotate | "$GREPBINARY" -oE "[^ ]+.conf")
+
+            if [ -n "$LOGROTATE_CONF_PATH" ]; then
+                LOGROTATE_CONFIG_FOUND=1
+                LOGROTATE_TOOL="logrotate"
+                LogText "Result: NixOS logrotate.conf found ($LOGROTATE_CONF_PATH)"
+            else
+                LogText "Result: NixOS logrotate.conf NOT found"
+            fi
+        fi
+
         if [ ${LOGROTATE_CONFIG_FOUND} -eq 1 ]; then
             Display --indent 2 --text "- Checking logrotate presence" --result "${STATUS_OK}" --color GREEN
             LogText "Result: logrotate configuration found"
