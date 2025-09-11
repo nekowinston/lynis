@@ -694,6 +694,31 @@
             fi
         done
 
+        if [ "$LINUX_VERSION" = "NixOS" ]; then
+            for F in /etc/pam.d/*; do
+                SO_PATH=$("${GREPBINARY}" -oE '/[^ ]+pam_cracklib.so' "$F")
+                if [ -n "$SO_PATH" ]; then
+                    FOUND_CRACKLIB=1
+                    FOUND=1
+                    LogText "Result: found pam_cracklib.so (crack library PAM) in ${SO_PATH}"
+                fi
+
+                SO_PATH=$("${GREPBINARY}" -oE '/[^ ]+pam_passwdqc.so' "$F")
+                if [ -n "$SO_PATH" ]; then
+                    FOUND_PASSWDQC=1
+                    FOUND=1
+                    LogText "Result: found pam_passwdqc.so (passwd quality control PAM) in ${SO_PATH}"
+                fi
+
+                SO_PATH=$("${GREPBINARY}" -oE '/[^ ]+pam_pwquality.so' "$F")
+                if [ -n "$SO_PATH" ]; then
+                    FOUND_PWQUALITY=1
+                    FOUND=1
+                    LogText "Result: found pam_pwquality.so (password quality control PAM) in ${SO_PATH}"
+                fi
+            done
+        fi
+
         # Cracklib
         if [ ${FOUND_CRACKLIB} -eq 1 ]; then
             LogText "Result: pam_cracklib.so found"
