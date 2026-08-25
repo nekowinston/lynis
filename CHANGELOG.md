@@ -1,10 +1,46 @@
 # Lynis Changelog
 
-## Lynis 3.1.5 (not released yet)
+## Lynis 3.1.8 (not released yet)
+
+### Changed
+- Adjusted end-of-life entries in database: FreeBSD, OpenBSD
+- Fix for empty machine ID detection
+
+---------------------------------------------------------------------------------
+
+## Lynis 3.1.7 (2026-06-25)
+
+### Changed
+- Detection of CachyOS
+- Updated end-of-life database entries
+
+---------------------------------------------------------------------------------
+
+## Lynis 3.1.6 (2025-10-22)
+
+### Added
+- Add notice to screen output if end-of-life state is unclear
+- Support for CachyOS, macOS Tahoe, and OpenMandriva Lx
+
+### Changed
+- Releases are now considered to be old if they are 6 months or older
+- Removed generic suggestion for outdated/old Lynis release, instead show to screen output
+- Generic clarifications on variable usage for operating system and its version 
+- Updated end-of-life database
+- Updated Japanese translation
+- For Debian and similar systems ignore kernel packages with 'rc' state
+- ACCT-9634 - Define default auditd log file location
+- FIRE-4586 - Also accept NFLOG as a logging target for iptables
+- MALW-3280 - Adjusted detection of Wazuh agent
+
+---------------------------------------------------------------------------------
+
+## Lynis 3.1.5 (2025-07-29)
 
 ### Added
 - Support for OpenWrt
 - Bitdefender detection on Linux
+- Detection of openSUSE Tumbleweed-Slowroll
 
 ### Changed
 - Corrected detection of service manager SMF
